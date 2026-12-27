@@ -1,0 +1,133 @@
+loadstring([[
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+local originalDesc = nil
+local isGiant = false
+local SIZE = 4
+
+local function applyGiant()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    if not originalDesc then
+        originalDesc = humanoid:GetAppliedDescription()
+    end
+
+    local desc = humanoid:GetAppliedDescription()
+    if not desc then return end
+    desc.HeightScale = SIZE
+    desc.WidthScale = SIZE
+    desc.DepthScale = SIZE
+    desc.HeadScale = SIZE
+
+    pcall(function()
+        humanoid:ApplyDescription(desc)
+    end)
+end
+
+local function resetGiant()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    if originalDesc then
+        pcall(function()
+            humanoid:ApplyDescription(originalDesc)
+        end)
+    else
+        local desc = humanoid:GetAppliedDescription()
+        if desc then
+            desc.HeightScale = 1
+            desc.WidthScale = 1
+            desc.DepthScale = 1
+            desc.HeadScale = 1
+            pcall(function() humanoid:ApplyDescription(desc) end)
+        end
+    end
+end
+
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local old = PlayerGui:FindFirstChild("GiantAvatarUI")
+if old then old:Destroy() end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GiantAvatarUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 999
+ScreenGui.Parent = PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 200, 0, 80)
+Main.Position = UDim2.new(0.5, -100, 0.15, 0)
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Parent = ScreenGui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 24)
+Title.BackgroundTransparency = 1
+Title.Text = "Giant Avatar"
+Title.TextColor3 = Color3.fromRGB(220, 220, 220)
+Title.TextSize = 12
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Main
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(1, -20, 0, 34)
+ToggleBtn.Position = UDim2.new(0, 10, 0, 34)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 60)
+ToggleBtn.Text = "UIT"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 13
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.Parent = Main
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 8)
+
+do
+    local dragging, startPos, startFrame = false, nil, nil
+    Title.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            startPos = input.Position
+            startFrame = Main.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local d = input.Position - startPos
+            Main.Position = UDim2.new(startFrame.X.Scale, startFrame.X.Offset + d.X, startFrame.Y.Scale, startFrame.Y.Offset + d.Y)
+        end
+    end)
+end
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    isGiant = not isGiant
+    if isGiant then
+        ToggleBtn.Text = "AAN"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(60, 160, 80)
+        applyGiant()
+    else
+        ToggleBtn.Text = "UIT"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 60)
+        resetGiant()
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    char:WaitForChild("Humanoid")
+    if isGiant then
+        task.wait(0.5)
+        applyGiant()
+    end
+end)
+]])()
